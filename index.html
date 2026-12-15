@@ -153,7 +153,7 @@ const wrapD=d=>wrapA(d*RAD)*DEG;
 const fmtT=t=>{if(t==null)return '–:––.–';const m=Math.floor(t/60);let s=(t-m*60).toFixed(1);if(s.length<4)s='0'+s;return m+':'+s};
 
 /* ---------- config ---------- */
-const DEF={stab:100,lean:30,shake:30,fov:55,fovDyn:true,visor:true,maxA:30,dz:1.5,exp:1.5,smooth:25,redu:40,inv:false,mode:'botoes',pRange:18,invP:false,accel:12,brake:28,vmax:240,grip:1.3,line:15,abrake:40};
+const DEF={stab:100,lean:30,shake:30,fov:55,fovDyn:true,visor:true,maxA:30,dz:1.5,exp:1.5,smooth:25,redu:40,inv:false,mode:'botoes',pRange:18,invP:false,accel:12,brake:28,vmax:240,grip:1.3,line:15,abrake:40,lineShow:'off'};
 const PRE={
  arcade:{maxA:25,dz:2,exp:1.3,smooth:35,redu:55,line:50,abrake:80,grip:1.6,accel:14,brake:30,vmax:200,mode:'auto'},
  equil:{maxA:30,dz:1.5,exp:1.5,smooth:25,redu:40,line:15,abrake:40,grip:1.3,accel:12,brake:28,vmax:240,mode:'botoes'},
@@ -169,7 +169,7 @@ const SETS=[
  ['Câmera',[['stab','Estabilização do horizonte',0,100,5,'%'],['lean','Cabeça inclina com a força G',0,100,5,'%'],['shake','Tremor da câmera',0,100,5,'%'],['fov','Campo de visão vertical',35,85,1,'°'],['fovDyn','FOV abre com a velocidade','b'],['visor','Viseira do capacete','b']]],
  ['Volante',[['maxA','Giro do celular para esterço total',10,60,1,'°'],['dz','Zona morta',0,8,0.5,'°'],['exp','Curva de resposta (1 = linear)',1,3,0.1,''],['smooth','Suavização',0,90,5,'%'],['redu','Menos esterço em alta velocidade',0,100,5,'%'],['inv','Inverter volante','b']]],
  ['Pedais',[['mode','Modo','s',[['botoes','Botões'],['deslizar','Deslizar'],['auto','Acelera sozinho'],['pitch','Inclinar']]],['pRange','Inclinação para pedal total',8,35,1,'°'],['invP','Inverter inclinação','b'],['accel','Aceleração',6,25,1,' m/s²'],['brake','Freio',10,45,1,' m/s²'],['vmax','Velocidade máxima',100,320,10,' km/h'],['grip','Aderência',0.6,2.2,0.1,' g']]],
- ['Assistências',[['line','Ajuda de traçado',0,100,5,'%'],['abrake','Freio automático antes da curva',0,100,5,'%']]]
+ ['Assistências',[['line','Ajuda para seguir o traçado ideal',0,100,5,'%'],['abrake','Freio automático antes da curva',0,100,5,'%'],['lineShow','Linha do traçado na pista','s',[['off','Desligada'],['brake','Só frenagens'],['full','Completa']]]]]
 ];
 const MODEHINT={botoes:'Polegar esquerdo freia, direito acelera. Tudo ou nada.',deslizar:'Altura do polegar na zona dosa o pedal: mais alto, mais forte.',auto:'Acelera sozinho; tocar na tela freia.',pitch:'Inclinar o topo do celular para longe acelera; para perto freia.'};
 
@@ -185,6 +185,29 @@ for(let i=0;i<N;i++){const a=(i+1)%N,b=(i-1+N)%N,dx=px[a]-px[b],dz=pz[a]-pz[b],l
 for(let i=0;i<N;i++)kk[i]=wrapA(ang[(i+1)%N]-ang[(i-1+N)%N])/(2*DS);
 for(let i=0;i<N;i++){let s=0;for(let j=-6;j<=6;j++)s+=kk[(i+j+N)%N];RR[i]=1/Math.max(Math.abs(s/13),1e-4)}
 const tanH=i=>Math.atan2(-tx[i],-tz[i]);
+
+/* racing line: elastic band inside the track, coarse to fine */
+const LIM=HW-1.3,off=new Float32Array(N),lx=new Float32Array(N),lz=new Float32Array(N),lds=new Float32Array(N),lang=new Float32Array(N),lk=new Float32Array(N),LRr=new Float32Array(N),vt=new Float32Array(N),zone=new Uint8Array(N);
+for(const s of [24,12,6,3,1])for(let it=0;it<250;it++)for(let i=0;i<N;i++){
+  const a=(i-s+N)%N,b=(i+s)%N;
+  const mx=(px[a]+rx[a]*off[a]+px[b]+rx[b]*off[b])/2,mz=(pz[a]+rz[a]*off[a]+pz[b]+rz[b]*off[b])/2;
+  const d=(mx-px[i]-rx[i]*off[i])*rx[i]+(mz-pz[i]-rz[i]*off[i])*rz[i];
+  off[i]=clamp(off[i]+d*0.5,-LIM,LIM);
+}
+for(let i=0;i<N;i++){lx[i]=px[i]+rx[i]*off[i];lz[i]=pz[i]+rz[i]*off[i]}
+for(let i=0;i<N;i++){const n=(i+1)%N,b=(i-1+N)%N;lds[i]=Math.hypot(lx[n]-lx[i],lz[n]-lz[i]);lang[i]=Math.atan2(lz[n]-lz[b],lx[n]-lx[b])}
+for(let i=0;i<N;i++){const n=(i+1)%N,b=(i-1+N)%N;lk[i]=wrapA(lang[n]-lang[b])/Math.max(0.1,lds[i]+lds[b])}
+for(let i=0;i<N;i++){let s=0;for(let j=-4;j<=4;j++)s+=lk[(i+j+N)%N];LRr[i]=1/Math.max(Math.abs(s/9),1e-4)}
+/* speed the line allows at each point: corner limit, then braking distance backwards */
+function profile(){
+  const aLat=cfg.grip*9.8*0.9,vm=cfg.vmax/3.6,vc=new Float32Array(N);
+  for(let i=0;i<N;i++){vc[i]=Math.min(vm,Math.sqrt(aLat*LRr[i]));vt[i]=vc[i]}
+  for(let p=0;p<2;p++)for(let i=N-1;i>=0;i--){const n=(i+1)%N;vt[i]=Math.min(vt[i],Math.sqrt(vt[n]*vt[n]+2*cfg.brake*0.8*lds[i]))}
+  /* colours follow what a driver does: speed with acceleration limit; rising green, held yellow, falling red */
+  const vf=Float32Array.from(vt);
+  for(let p=0;p<2;p++)for(let i=0;i<N;i++){const b=(i-1+N)%N;vf[i]=Math.min(vt[i],Math.sqrt(vf[b]*vf[b]+2*cfg.accel*0.8*lds[b]))}
+  for(let i=0;i<N;i++){const n=(i+2)%N,d=vf[n]-vf[i];zone[i]=d<-0.15?2:(d<0.15&&vf[i]<vm*0.97?1:0)}
+}
 
 /* ---------- scene ---------- */
 const R3=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
@@ -242,6 +265,26 @@ inst(new THREE.BoxGeometry(0.25,0.03,3),dashes);
   }
   inst(new THREE.BoxGeometry(1,1,1),B);
 }
+
+/* visible racing line: green accelerate, yellow lift, red brake */
+let lineMesh=null;
+function buildLine(){
+  if(lineMesh){scene.remove(lineMesh);lineMesh.geometry.dispose();lineMesh.material.dispose();lineMesh=null}
+  if(cfg.lineShow==='off')return;
+  const W=0.55,pos=[],col=[],ind=[],cols=[[0.2,0.85,0.35],[1,0.8,0.15],[0.95,0.15,0.12]];let vi=0;
+  for(let i=0;i<N;i++){
+    const z=zone[i];if(cfg.lineShow==='brake'&&z===0)continue;
+    const c=cols[z];
+    for(const j of [i,(i+1)%N]){pos.push(lx[j]-rx[j]*W,0.045,lz[j]-rz[j]*W,lx[j]+rx[j]*W,0.045,lz[j]+rz[j]*W);col.push(c[0],c[1],c[2],c[0],c[1],c[2])}
+    ind.push(vi,vi+2,vi+1,vi+1,vi+2,vi+3);vi+=4;
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(ind);
+  lineMesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
+  scene.add(lineMesh);
+}
+function refreshLine(){profile();buildLine()}
+refreshLine();
 
 /* car (open wheel, blocks) */
 const car3=new THREE.Group();scene.add(car3);
@@ -321,7 +364,7 @@ function step(dt){
   const vmaxMs=cfg.vmax/3.6,vr=Math.min(1,car.v/vmaxMs);
   let st=sm*(1-cfg.redu/100*vr);
   if(cfg.line>0){const la=Math.round((8+car.v*0.55)/DS),j=(car.idx+la)%N;
-    const err=wrapA(Math.atan2(-(px[j]-car.x),-(pz[j]-car.z))-car.h);
+    const err=wrapA(Math.atan2(-(lx[j]-car.x),-(lz[j]-car.z))-car.h);
     const want=clamp(-err/MAXW*1.5,-1,1);st+=(want-st)*cfg.line/100*0.75}
   st=clamp(st,-1,1);
 
@@ -335,9 +378,8 @@ function step(dt){
 
   // brake assist
   let ab=0;
-  if(cfg.abrake>0&&car.v>5){const aLat=cfg.grip*9.8*0.9,look=car.v*car.v/(2*cfg.brake)+15,n=Math.ceil(look/DS);let mn=1e9;
-    for(let k=2;k<=n;k+=2){const j=(car.idx+k)%N,sv=Math.sqrt(aLat*RR[j]),al=Math.sqrt(sv*sv+2*cfg.brake*0.8*k*DS);if(al<mn)mn=al}
-    if(car.v>mn)ab=Math.min(1,(car.v-mn)/6)*cfg.abrake/100}
+  if(cfg.abrake>0&&car.v>5){let tgt=1e9;for(let k=0;k<=6;k++)tgt=Math.min(tgt,vt[(car.idx+k)%N]);
+    if(car.v>tgt+0.5)ab=Math.min(1,(car.v-tgt)/5)*cfg.abrake/100}
   brk=Math.max(brk,ab);thr*=1-ab;
 
   // longitudinal
@@ -422,16 +464,17 @@ function buildPanel(){
   $('grid').innerHTML=SETS.map(([g,items])=>'<div class="grp"><h3>'+g+'</h3>'+items.map(it=>{
     const[k,l,a,b,stp,u]=it;
     if(a==='b')return '<button class="tog" data-k="'+k+'" aria-pressed="'+!!cfg[k]+'">'+l+'<i></i></button>';
-    if(a==='s')return '<div class="seg" role="group" aria-label="'+l+'">'+b.map(o=>'<button data-k="'+k+'" data-v="'+o[0]+'" aria-pressed="'+(cfg[k]===o[0])+'">'+o[1]+'</button>').join('')+'</div><p class="hint" id="mh">'+MODEHINT[cfg.mode]+'</p>';
+    if(a==='s')return '<div class="seg" role="group" aria-label="'+l+'">'+b.map(o=>'<button data-k="'+k+'" data-v="'+o[0]+'" aria-pressed="'+(cfg[k]===o[0])+'">'+o[1]+'</button>').join('')+'</div>'+(k==='mode'?'<p class="hint" id="mh">'+MODEHINT[cfg.mode]+'</p>':'');
     return '<label class="row"><span>'+l+'</span><output id="o_'+k+'">'+fmtV(k,cfg[k],u)+'</output><input type="range" id="i_'+k+'" data-k="'+k+'" data-u="'+u+'" min="'+a+'" max="'+b+'" step="'+stp+'" value="'+cfg[k]+'"></label>';
   }).join('')+'</div>').join('');
 }
-$('grid').addEventListener('input',e=>{const t=e.target;if(!t.dataset.k)return;cfg[t.dataset.k]=+t.value;$('o_'+t.dataset.k).textContent=fmtV(t.dataset.k,t.value,t.dataset.u);save();applyCfg()});
+const LINEKEYS=['grip','brake','vmax','lineShow'];
+$('grid').addEventListener('input',e=>{const t=e.target;if(!t.dataset.k)return;cfg[t.dataset.k]=+t.value;$('o_'+t.dataset.k).textContent=fmtV(t.dataset.k,t.value,t.dataset.u);save();applyCfg();if(LINEKEYS.includes(t.dataset.k))refreshLine()});
 $('grid').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const k=t.dataset.k;
   if(t.classList.contains('tog')){cfg[k]=!cfg[k];t.setAttribute('aria-pressed',cfg[k])}
-  else if(t.dataset.v){cfg[k]=t.dataset.v;t.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===t));$('mh').textContent=MODEHINT[cfg.mode]}
-  save();applyCfg()});
-document.querySelector('.pre').addEventListener('click',e=>{const p=e.target.dataset.p;if(!p)return;Object.assign(cfg,PRE[p]);save();buildPanel();applyCfg();toast('Preset '+PNAME[p],1400)});
+  else if(t.dataset.v){cfg[k]=t.dataset.v;t.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===t));if(k==='mode')$('mh').textContent=MODEHINT[cfg.mode]}
+  save();applyCfg();if(LINEKEYS.includes(k))refreshLine()});
+document.querySelector('.pre').addEventListener('click',e=>{const p=e.target.dataset.p;if(!p)return;Object.assign(cfg,PRE[p]);save();buildPanel();applyCfg();refreshLine();toast('Preset '+PNAME[p],1400)});
 function renderLaps(){
   const MN={botoes:'botões',deslizar:'deslizar',auto:'acelera sozinho',pitch:'inclinar'};
   $('lapl').innerHTML=laps.length?laps.map(l=>'<li><b>'+fmtT(l.t)+'</b><span>'+l.src+' · '+MN[l.m]+' · horizonte '+l.stab+'% · giro '+l.maxA+'° · traçado '+l.line+'% · freio auto '+l.ab+'%</span></li>').join(''):'<li><b>—</b><span>Nenhuma volta completa ainda.</span></li>';
@@ -440,7 +483,7 @@ function togglePanel(force){const open=force!=null?force:$('panel').hidden;$('pa
 $('bSet').onclick=()=>togglePanel(true);
 $('pGo').onclick=()=>togglePanel(false);
 $('pReset').onclick=()=>{resetCar();togglePanel(false)};
-$('pDef').onclick=()=>{cfg=Object.assign({},DEF);save();buildPanel();applyCfg();toast('Ajustes padrão',1400)};
+$('pDef').onclick=()=>{cfg=Object.assign({},DEF);save();buildPanel();applyCfg();refreshLine();toast('Ajustes padrão',1400)};
 $('pCopy').onclick=()=>{const txt=JSON.stringify(cfg);try{navigator.clipboard.writeText(txt).then(()=>toast('Ajustes copiados',1400),()=>toast('Não deu para copiar aqui'))}catch(e){toast('Não deu para copiar aqui')}};
 $('bRec').onclick=()=>{if(src)calibrate();else toast('Sem giroscópio nesta janela')};
 
