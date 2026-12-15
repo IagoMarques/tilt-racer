@@ -52,6 +52,17 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 .bar b{position:absolute;top:0;bottom:0;left:0;width:0;background:#fff}
 #bT b{background:var(--acc)}#bB b{background:var(--brk)}
 #bS::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:rgba(255,255,255,.7)}
+#dash{display:flex;gap:7px;margin-top:8px;padding:7px;border-radius:12px;background:rgba(14,17,22,.62);width:max-content;text-shadow:none}
+.pd{width:10px;border-radius:5px;background:rgba(255,255,255,.15);position:relative;overflow:hidden}
+.pd i{position:absolute;left:0;right:0;bottom:0;height:0}
+#dT{background:var(--acc)}#dB{background:var(--brk)}
+.tires{display:grid;grid-template-columns:32px 16px 32px;grid-template-rows:40px 40px;gap:6px 4px}
+.tires b{display:grid;place-items:center;border-radius:7px;background:#3fbf5f;color:#0b0d10;font-weight:800;font-size:13px;outline:3px solid transparent;outline-offset:1px}
+.tires em{grid-column:2;grid-row:1/3;background:rgba(255,255,255,.25);border-radius:8px;margin:4px 0}
+#aids{display:flex;gap:5px;margin-top:6px;align-items:center}
+#aids span{font-size:13px;font-weight:800;padding:1px 7px;border-radius:9px;background:rgba(14,17,22,.6);color:rgba(255,255,255,.35)}
+#aids span.on{color:#fff;background:#3aa0ff}#aids #aT.on{background:#b36bff}#aids #aE.on{background:#ffb02e;color:#140600}
+#aids .cap{background:none;color:#dfe3e8;font-weight:600}
 #src{font-size:12px;color:#dfe3e8;margin-top:6px}
 #lapb{text-align:center}#lapt{font-weight:800;font-size:26px;line-height:1.1}#lapi{font-size:13px;color:#e4e7eb}
 #btns{display:flex;gap:8px;pointer-events:auto}
@@ -65,8 +76,12 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   <div>
     <div id="spd">0<small>km/h</small></div>
     <div class="bar" id="bS"><b></b></div>
-    <div class="bar" id="bT"><b></b></div>
-    <div class="bar" id="bB"><b></b></div>
+    <div id="dash">
+      <div class="pd"><i id="dB"></i></div>
+      <div class="tires"><b id="t0">0</b><em></em><b id="t1">0</b><b id="t2">0</b><b id="t3">0</b></div>
+      <div class="pd"><i id="dT"></i></div>
+    </div>
+    <div id="aids"><span id="aA">ABS</span><span id="aT">TC</span><span id="aE">ESC</span><span class="cap">nº = desgaste %</span></div>
     <div id="src">—</div>
   </div>
   <div id="lapb"><div id="lapt">cruze a largada</div><div id="lapi">melhor –:––.– · última –:––.–</div></div>
@@ -153,11 +168,11 @@ const wrapD=d=>wrapA(d*RAD)*DEG;
 const fmtT=t=>{if(t==null)return '–:––.–';const m=Math.floor(t/60);let s=(t-m*60).toFixed(1);if(s.length<4)s='0'+s;return m+':'+s};
 
 /* ---------- config ---------- */
-const DEF={stab:100,lean:30,shake:30,fov:55,fovDyn:true,visor:true,maxA:30,dz:1.5,exp:1.5,smooth:25,redu:40,inv:false,mode:'botoes',pRange:18,invP:false,accel:12,brake:28,vmax:240,grip:1.3,line:15,abrake:40,lineShow:'off'};
+const DEF={stab:100,lean:30,shake:30,fov:55,fovDyn:true,visor:true,maxA:30,dz:1.5,exp:1.5,smooth:25,redu:40,inv:false,mode:'botoes',pRange:18,invP:false,power:380,aero:100,mu:1.6,bal:50,drop:20,brakeG:3.5,bias:58,abs:true,tcs:true,esc:false,line:15,abrake:40,lineShow:'off'};
 const PRE={
- arcade:{maxA:25,dz:2,exp:1.3,smooth:35,redu:55,line:50,abrake:80,grip:1.6,accel:14,brake:30,vmax:200,mode:'auto'},
- equil:{maxA:30,dz:1.5,exp:1.5,smooth:25,redu:40,line:15,abrake:40,grip:1.3,accel:12,brake:28,vmax:240,mode:'botoes'},
- cru:{maxA:35,dz:0.5,exp:1,smooth:10,redu:0,line:0,abrake:0,grip:1.1,accel:11,brake:26,vmax:280,mode:'botoes'}
+ arcade:{maxA:25,dz:2,exp:1.3,smooth:35,redu:55,line:50,abrake:80,abs:true,tcs:true,esc:true,mode:'auto'},
+ equil:{maxA:30,dz:1.5,exp:1.5,smooth:25,redu:40,line:15,abrake:40,abs:true,tcs:true,esc:false,mode:'botoes'},
+ cru:{maxA:35,dz:0.5,exp:1,smooth:10,redu:0,line:0,abrake:0,abs:false,tcs:false,esc:false,mode:'botoes'}
 };
 const PNAME={arcade:'Arcade',equil:'Equilibrado',cru:'Sem ajuda'};
 const KEY='tiltRacer.v1';
@@ -168,8 +183,9 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(cfg))}catch(e){}};
 const SETS=[
  ['Câmera',[['stab','Estabilização do horizonte',0,100,5,'%'],['lean','Cabeça inclina com a força G',0,100,5,'%'],['shake','Tremor da câmera',0,100,5,'%'],['fov','Campo de visão vertical',35,85,1,'°'],['fovDyn','FOV abre com a velocidade','b'],['visor','Viseira do capacete','b']]],
  ['Volante',[['maxA','Giro do celular para esterço total',10,60,1,'°'],['dz','Zona morta',0,8,0.5,'°'],['exp','Curva de resposta (1 = linear)',1,3,0.1,''],['smooth','Suavização',0,90,5,'%'],['redu','Menos esterço em alta velocidade',0,100,5,'%'],['inv','Inverter volante','b']]],
- ['Pedais',[['mode','Modo','s',[['botoes','Botões'],['deslizar','Deslizar'],['auto','Acelera sozinho'],['pitch','Inclinar']]],['pRange','Inclinação para pedal total',8,35,1,'°'],['invP','Inverter inclinação','b'],['accel','Aceleração',6,25,1,' m/s²'],['brake','Freio',10,45,1,' m/s²'],['vmax','Velocidade máxima',100,320,10,' km/h'],['grip','Aderência',0.6,2.2,0.1,' g']]],
- ['Assistências',[['line','Ajuda para seguir o traçado ideal',0,100,5,'%'],['abrake','Freio automático antes da curva',0,100,5,'%'],['lineShow','Linha do traçado na pista','s',[['off','Desligada'],['brake','Só frenagens'],['full','Completa']]]]]
+ ['Pedais',[['mode','Modo','s',[['botoes','Botões'],['deslizar','Deslizar'],['auto','Acelera sozinho'],['pitch','Inclinar']]],['pRange','Inclinação para pedal total',8,35,1,'°'],['invP','Inverter inclinação','b']]],
+ ['Carro',[['power','Potência',150,600,10,' kW'],['aero','Downforce (e arrasto junto)',0,200,10,'%'],['mu','Aderência do pneu',1,2.2,0.1,' μ'],['bal','Aderência dianteira × traseira (50 = neutro)',30,70,1,''],['drop','Perda de aderência depois do limite',5,50,1,'%'],['brakeG','Força máxima de freio',1.5,5,0.1,' g'],['bias','Freio na dianteira',45,75,1,'%']]],
+ ['Assistências',[['abs','ABS (roda não trava)','b'],['tcs','Controle de tração (roda não patina)','b'],['esc','Controle de estabilidade (não roda)','b'],['line','Ajuda para seguir o traçado ideal',0,100,5,'%'],['abrake','Freio automático antes da curva',0,100,5,'%'],['lineShow','Linha do traçado na pista','s',[['off','Desligada'],['brake','Só frenagens'],['full','Completa']]]]]
 ];
 const MODEHINT={botoes:'Polegar esquerdo freia, direito acelera. Tudo ou nada.',deslizar:'Altura do polegar na zona dosa o pedal: mais alto, mais forte.',auto:'Acelera sozinho; tocar na tela freia.',pitch:'Inclinar o topo do celular para longe acelera; para perto freia.'};
 
@@ -186,6 +202,60 @@ for(let i=0;i<N;i++)kk[i]=wrapA(ang[(i+1)%N]-ang[(i-1+N)%N])/(2*DS);
 for(let i=0;i<N;i++){let s=0;for(let j=-6;j<=6;j++)s+=kk[(i+j+N)%N];RR[i]=1/Math.max(Math.abs(s/13),1e-4)}
 const tanH=i=>Math.atan2(-tx[i],-tz[i]);
 
+/* ---------- vehicle model: 4 tyres, load transfer, aero ---------- */
+const VM={m:760,a:1.45,b:1.6,tw:1.6,h:0.3,Rw:0.33,Iw:1.2,rho:1.225,aeroF:0.45,alphaP:0.14,kapP:0.1,maxSteer:20*RAD,Tmax:2600};
+VM.L=VM.a+VM.b;VM.Iz=VM.m*VM.a*VM.b*0.8;
+const WP=[[VM.a,-VM.tw/2],[VM.a,VM.tw/2],[-VM.b,-VM.tw/2],[-VM.b,VM.tw/2]]; // FL FR RL RR as (forward, right)
+const W=[0,1,2,3].map(()=>({w:0,use:0,abs:0,tcs:0,wear:0,alpha:0}));
+const offW=[false,false,false,false];
+let VX=0,VZ=0,YR=0,AX=0,AY=0,escBrake=-1,escT=0,escOn=0;
+const aeroK=()=>0.5*VM.rho*3.2*cfg.aero/100;
+const dragK=()=>0.5*VM.rho*(0.55+0.45*cfg.aero/100);
+const vTop=()=>Math.cbrt(cfg.power*1000/dragK());
+const mfC=()=>2-2*Math.asin(1-cfg.drop/100)/Math.PI;
+const mf=(s,C)=>Math.sin(C*Math.atan(Math.tan(Math.PI/(2*C))*s));
+let brakeDec=v=>30;
+function sub(dt,dl,thr,brk){
+  const fw0=-Math.sin(car.h),fw1=-Math.cos(car.h),rw0=Math.cos(car.h),rw1=-Math.sin(car.h);
+  const u=VX*fw0+VZ*fw1,wv=VX*rw0+VZ*rw1,m=VM.m,g=9.81,C=mfC(),B=Math.tan(Math.PI/(2*C));
+  const down=aeroK()*u*u,drag=dragK()*u*Math.abs(u);
+  const Wf=m*g*VM.b/VM.L+down*VM.aeroF,Wr=m*g*VM.a/VM.L+down*(1-VM.aeroF);
+  const dLo=m*AX*VM.h/VM.L,dLa=m*AY*VM.h/VM.tw;
+  const fz=[Wf/2-dLo/2+dLa/2,Wf/2-dLo/2-dLa/2,Wr/2+dLo/2+dLa/2,Wr/2+dLo/2-dLa/2];
+  const wr=(W[2].w+W[3].w)/2;
+  const Td=thr*Math.min(VM.Tmax,cfg.power*1000/Math.max(Math.abs(wr),8));
+  const Fb=brk*cfg.brakeG*m*g,balF=1+(cfg.bal-50)/100,balR=1-(cfg.bal-50)/100;
+  let Ff=0,Fs=0,M=0;
+  for(let i=0;i<4;i++){
+    const P=WP[i],T=W[i],Fz=Math.max(0,fz[i]);
+    const d=i<2?dl:0,cd=Math.cos(d),sd=Math.sin(d);
+    const vf=u-YR*P[1],vs=wv+YR*P[0];
+    const vl=vf*cd+vs*sd,vl2=-vf*sd+vs*cd,den=Math.max(Math.abs(vl),3);
+    const kap=(T.w*VM.Rw-vl)/den,alpha=Math.atan2(vl2,den);
+    const mu=cfg.mu*(i<2?balF:balR)*(1-0.18*T.wear/100)*(offW[i]?0.55:1);
+    const sk=kap/VM.kapP,sa=alpha/VM.alphaP,s=Math.hypot(sk,sa),Fmax=mu*Fz;
+    const F=s>1e-6?Fmax*mf(s,C):0,Fx=s>1e-6?F*sk/s:0,Fy=s>1e-6?-F*sa/s:0;
+    T.use=s;T.alpha=alpha;
+    T.wear=Math.min(100,T.wear+Math.abs(F)*Math.hypot(kap*den,vl2)*dt*4e-6);
+    let Tw=i>=2?Td/2:0;
+    if(cfg.tcs&&i>=2&&Tw>0&&sk>0.3&&s>1.0){T.tcs=0.25;Tw*=Math.max(0,1-(s-1.0)*4)}
+    let Tb=Fb*(i<2?cfg.bias/100:1-cfg.bias/100)/2*VM.Rw;
+    if(escBrake===i)Tb+=escT*VM.Rw;
+    if(cfg.abs&&Tb>0&&sk<-0.3&&s>1.0){T.abs=0.25;Tb*=Math.max(0.15,1-(s-1.0)*4)}
+    const kx=Fmax*B*C/VM.kapP;
+    let w=T.w+dt*(Tw-Fx*VM.Rw)/(VM.Iw+dt*VM.Rw*VM.Rw*kx/den);
+    const dB=Tb/VM.Iw*dt;w=Math.abs(w)<=dB?0:w-Math.sign(w)*dB;
+    T.w=w;T.abs=Math.max(0,T.abs-dt);T.tcs=Math.max(0,T.tcs-dt);
+    const fxw=Fx*cd-Fy*sd,fsw=Fx*sd+Fy*cd;
+    Ff+=fxw;Fs+=fsw;M+=P[0]*fsw-P[1]*fxw;
+  }
+  Ff-=drag+Math.sign(u)*Math.min(Math.abs(u)*40,150);
+  AX+=(Ff/m-AX)*Math.min(1,dt*20);AY+=(Fs/m-AY)*Math.min(1,dt*20);
+  VX+=(Ff*fw0+Fs*rw0)/m*dt;VZ+=(Ff*fw1+Fs*rw1)/m*dt;
+  YR+=M/VM.Iz*dt;car.h=wrapA(car.h-YR*dt);
+  car.x+=VX*dt;car.z+=VZ*dt;
+}
+
 /* racing line: elastic band inside the track, coarse to fine */
 const LIM=HW-1.3,off=new Float32Array(N),lx=new Float32Array(N),lz=new Float32Array(N),lds=new Float32Array(N),lang=new Float32Array(N),lk=new Float32Array(N),LRr=new Float32Array(N),vt=new Float32Array(N),zone=new Uint8Array(N);
 for(const s of [24,12,6,3,1])for(let it=0;it<250;it++)for(let i=0;i<N;i++){
@@ -200,13 +270,11 @@ for(let i=0;i<N;i++){const n=(i+1)%N,b=(i-1+N)%N;lk[i]=wrapA(lang[n]-lang[b])/Ma
 for(let i=0;i<N;i++){let s=0;for(let j=-4;j<=4;j++)s+=lk[(i+j+N)%N];LRr[i]=1/Math.max(Math.abs(s/9),1e-4)}
 /* speed the line allows at each point: corner limit, then braking distance backwards */
 function profile(){
-  const aLat=cfg.grip*9.8*0.9,vm=cfg.vmax/3.6,vc=new Float32Array(N);
-  for(let i=0;i<N;i++){vc[i]=Math.min(vm,Math.sqrt(aLat*LRr[i]));vt[i]=vc[i]}
-  for(let p=0;p<2;p++)for(let i=N-1;i>=0;i--){const n=(i+1)%N;vt[i]=Math.min(vt[i],Math.sqrt(vt[n]*vt[n]+2*cfg.brake*0.8*lds[i]))}
-  /* colours follow what a driver does: speed with acceleration limit; rising green, held yellow, falling red */
-  const vf=Float32Array.from(vt);
-  for(let p=0;p<2;p++)for(let i=0;i<N;i++){const b=(i-1+N)%N;vf[i]=Math.min(vt[i],Math.sqrt(vf[b]*vf[b]+2*cfg.accel*0.8*lds[b]))}
-  for(let i=0;i<N;i++){const n=(i+2)%N,d=vf[n]-vf[i];zone[i]=d<-0.15?2:(d<0.15&&vf[i]<vm*0.97?1:0)}
+  const g=9.81,m=VM.m,k=aeroK()/m,kd=dragK()/m,mu=cfg.mu*0.88,vm=vTop()*0.98;
+  /* corner speed with downforce: v² = μgR / (1 − μkR) */
+  for(let i=0;i<N;i++){const R=LRr[i],den=1-mu*k*R;vt[i]=Math.min(vm,den>0.05?Math.sqrt(mu*g*R/den):vm)}
+  brakeDec=v=>Math.min(cfg.brakeG*g,mu*(g+k*v*v))+kd*v*v;
+  for(let p=0;p<2;p++)for(let i=N-1;i>=0;i--){const n=(i+1)%N;vt[i]=Math.min(vt[i],Math.sqrt(vt[n]*vt[n]+2*brakeDec(vt[n])*0.85*lds[i]))}
 }
 
 /* ---------- scene ---------- */
@@ -266,24 +334,33 @@ inst(new THREE.BoxGeometry(0.25,0.03,3),dashes);
   inst(new THREE.BoxGeometry(1,1,1),B);
 }
 
-/* visible racing line: green accelerate, yellow lift, red brake */
-let lineMesh=null;
-function buildLine(){
-  if(lineMesh){scene.remove(lineMesh);lineMesh.geometry.dispose();lineMesh.material.dispose();lineMesh=null}
-  if(cfg.lineShow==='off')return;
-  const W=0.55,pos=[],col=[],ind=[],cols=[[0.2,0.85,0.35],[1,0.8,0.15],[0.95,0.15,0.12]];let vi=0;
-  for(let i=0;i<N;i++){
-    const z=zone[i];if(cfg.lineShow==='brake'&&z===0)continue;
-    const c=cols[z];
-    for(const j of [i,(i+1)%N]){pos.push(lx[j]-rx[j]*W,0.045,lz[j]-rz[j]*W,lx[j]+rx[j]*W,0.045,lz[j]+rz[j]*W);col.push(c[0],c[1],c[2],c[0],c[1],c[2])}
-    ind.push(vi,vi+2,vi+1,vi+1,vi+2,vi+3);vi+=4;
+/* visible racing line, ~160 m ahead, coloured every frame from the current speed:
+   red = at this speed you must already be braking here, yellow = close to it, green = fine */
+const LQ=new Float32Array(N*12),LC=new Float32Array(N*12),LI=new Uint16Array(N*6);
+for(let i=0;i<N;i++){const n=(i+1)%N,hw=0.5;
+  LQ.set([lx[i]-rx[i]*hw,0.045,lz[i]-rz[i]*hw,lx[i]+rx[i]*hw,0.045,lz[i]+rz[i]*hw,lx[n]-rx[n]*hw,0.045,lz[n]-rz[n]*hw,lx[n]+rx[n]*hw,0.045,lz[n]+rz[n]*hw],i*12)}
+const lg=new THREE.BufferGeometry();
+lg.setAttribute('position',new THREE.BufferAttribute(LQ,3));
+const lcol=new THREE.BufferAttribute(LC,3);lcol.setUsage(THREE.DynamicDrawUsage);lg.setAttribute('color',lcol);
+const lidx=new THREE.BufferAttribute(LI,1);lidx.setUsage(THREE.DynamicDrawUsage);lg.setIndex(lidx);lg.setDrawRange(0,0);
+const lineMesh=new THREE.Mesh(lg,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
+lineMesh.frustumCulled=false;scene.add(lineMesh);
+const LCOL=[[0.2,0.85,0.35],[1,0.8,0.15],[0.95,0.15,0.12]];
+function updateLine(){
+  if(cfg.lineShow==='off'){lg.setDrawRange(0,0);return}
+  const v=Math.max(0,car.v),dec=brakeDec(v)*0.85,WIN=Math.ceil(160/DS),start=(car.idx+2)%N;let n=0;
+  for(let q=0;q<WIN;q++){
+    const j=(start+q)%N;let need=v>vt[j]?1:0,dist=0;
+    for(let k=q+1;k<WIN;k++){const jj=(start+k)%N;dist+=lds[(jj-1+N)%N];const vk=vt[jj];
+      if(v>vk){const r=(v*v-vk*vk)/(2*dist*dec);if(r>need)need=r}}
+    const z=need>=0.9?2:(need>=0.55?1:0);
+    if(cfg.lineShow==='brake'&&z===0)continue;
+    const c=LCOL[z],o=j*12;for(let t=0;t<4;t++){LC[o+t*3]=c[0];LC[o+t*3+1]=c[1];LC[o+t*3+2]=c[2]}
+    const b=j*4,ii=n*6;LI[ii]=b;LI[ii+1]=b+2;LI[ii+2]=b+1;LI[ii+3]=b+1;LI[ii+4]=b+2;LI[ii+5]=b+3;n++;
   }
-  const g=new THREE.BufferGeometry();
-  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(ind);
-  lineMesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
-  scene.add(lineMesh);
+  lcol.needsUpdate=true;lidx.needsUpdate=true;lg.setDrawRange(0,n*6);
 }
-function refreshLine(){profile();buildLine()}
+function refreshLine(){profile()}
 refreshLine();
 
 /* car (open wheel, blocks) */
@@ -304,7 +381,8 @@ const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='M
 const oriAngle=()=>(screen.orientation&&screen.orientation.angle!=null)?screen.orientation.angle:(window.orientation||0);
 let lastOri=oriAngle();
 
-function resetCar(){const i=N-12;car.x=px[i];car.z=pz[i];car.h=tanH(i);car.v=0;car.idx=i;car.wa=0;car.lat=0;lapOn=false;half=false;lapT=0;sm=0}
+function resetCar(){const i=N-12;car.x=px[i];car.z=pz[i];car.h=tanH(i);car.v=0;car.idx=i;car.wa=0;car.lat=0;lapOn=false;half=false;lapT=0;sm=0;
+  VX=VZ=YR=AX=AY=0;W.forEach(t=>{t.w=0;t.wear=0;t.abs=0;t.tcs=0;t.use=0;t.alpha=0})}
 resetCar();
 
 /* ---------- sensors ---------- */
@@ -361,11 +439,11 @@ function step(dt){
   s=a<cfg.dz?0:Math.sign(s)*Math.min(1,(a-cfg.dz)/Math.max(1,cfg.maxA-cfg.dz));
   s=Math.sign(s)*Math.pow(Math.abs(s),cfg.exp);
   sm+=(s-sm)*(1-Math.pow(cfg.smooth/100*0.95,dt*60));
-  const vmaxMs=cfg.vmax/3.6,vr=Math.min(1,car.v/vmaxMs);
+  const vr=Math.min(1,car.v/vTop());
   let st=sm*(1-cfg.redu/100*vr);
   if(cfg.line>0){const la=Math.round((8+car.v*0.55)/DS),j=(car.idx+la)%N;
     const err=wrapA(Math.atan2(-(lx[j]-car.x),-(lz[j]-car.z))-car.h);
-    const want=clamp(-err/MAXW*1.5,-1,1);st+=(want-st)*cfg.line/100*0.75}
+    const want=clamp(-err/VM.maxSteer*1.5,-1,1);st+=(want-st)*cfg.line/100*0.75}
   st=clamp(st,-1,1);
 
   // pedals
@@ -382,18 +460,18 @@ function step(dt){
     if(car.v>tgt+0.5)ab=Math.min(1,(car.v-tgt)/5)*cfg.abrake/100}
   brk=Math.max(brk,ab);thr*=1-ab;
 
-  // longitudinal
-  const vm=vmaxMs*(car.off?0.45:1);
-  let acc=thr*cfg.accel*Math.max(0,1-(car.v/vm)**2)-brk*cfg.brake-0.0009*car.v*car.v-(car.off?car.v*0.6:0.15);
-  if(car.v>vm)acc-=(car.v-vm)*1.5;
-  car.v=Math.max(0,car.v+acc*dt);
-
-  // lateral
-  const wa=st*MAXW;car.wa=wa;
-  let yr=car.v/2.8*Math.tan(wa);const maxYr=cfg.grip*9.8/Math.max(car.v,3);let under=false;
-  if(Math.abs(yr)>maxYr){under=car.v>8;car.v=Math.max(0,car.v-(Math.abs(yr)-maxYr)*car.v*0.25*dt);yr=Math.sign(yr)*maxYr}
-  car.h=wrapA(car.h-yr*dt);car.lat=car.v*yr;
-  car.x+=-Math.sin(car.h)*car.v*dt;car.z+=-Math.cos(car.h)*car.v*dt;
+  // physics: each wheel on or off the asphalt, stability control, then sub-steps of the tyre model
+  const dl=st*VM.maxSteer;car.wa=dl;
+  {const ci=car.idx,s=Math.sin(car.h),c=Math.cos(car.h);
+    for(let k=0;k<4;k++){const P=WP[k],qx=car.x-s*P[0]+c*P[1],qz=car.z-c*P[0]-s*P[1];offW[k]=Math.abs((qx-px[ci])*rx[ci]+(qz-pz[ci])*rz[ci])>HW+1}}
+  escBrake=-1;escT=0;
+  if(cfg.esc&&car.v>6){const lim=cfg.mu*9.81/car.v,des=clamp(car.v*Math.tan(dl)/VM.L,-lim,lim),e=YR-des;
+    if(Math.abs(e)>0.12){const ov=Math.abs(YR)>Math.abs(des)||YR*des<0;escBrake=ov?(YR>0?0:1):(YR>0?3:2);escT=Math.min(1,(Math.abs(e)-0.12)*4)*1800;thr*=0.5;escOn=0.3}}
+  escOn=Math.max(0,escOn-dt);
+  const nS=Math.ceil(dt/0.004);for(let q=0;q<nS;q++)sub(dt/nS,dl,thr,brk);
+  car.v=Math.max(0,-VX*Math.sin(car.h)-VZ*Math.cos(car.h));car.lat=AY;
+  const frontA=Math.max(Math.abs(W[0].alpha),Math.abs(W[1].alpha))/VM.alphaP,rearA=Math.max(Math.abs(W[2].alpha),Math.abs(W[3].alpha))/VM.alphaP;
+  const over=car.v>8&&rearA>1.15&&rearA>frontA,under=car.v>8&&!over&&frontA>1.2;
 
   // track
   const prev=car.idx;let bi=prev,bd=1e18;
@@ -403,8 +481,9 @@ function step(dt){
   const lat=(car.x-px[i])*rx[i]+(car.z-pz[i])*rz[i];
   car.off=Math.abs(lat)>HW+1.2;
   if(Math.abs(lat)>WALL-1){const sg=Math.sign(lat),pen=Math.abs(lat)-(WALL-1);car.x-=rx[i]*pen*sg;car.z-=rz[i]*pen*sg;
-    if(car.wcd<=0){car.v*=0.55;car.wcd=0.4;try{navigator.vibrate&&navigator.vibrate(40)}catch(_){}}
-    let th=tanH(i);if(Math.abs(wrapA(th-car.h))>Math.PI/2)th+=Math.PI;car.h=wrapA(car.h+wrapA(th-car.h)*0.25)}
+    const vn=VX*rx[i]+VZ*rz[i];
+    if(vn*sg>0){VX-=rx[i]*vn*1.3;VZ-=rz[i]*vn*1.3;VX*=0.8;VZ*=0.8;YR*=0.4;W.forEach(t=>{t.w*=0.8});
+      if(car.wcd<=0){car.wcd=0.4;try{navigator.vibrate&&navigator.vibrate(40)}catch(_){}}}}
   car.wcd-=dt;
 
   // laps
@@ -416,15 +495,23 @@ function step(dt){
     lapOn=true;half=false;lapT=0}
 
   // hud
-  $('spd').firstChild.nodeValue=Math.round(car.v*3.6);
+  $('spd').firstChild.nodeValue=Math.round(Math.hypot(VX,VZ)*3.6);
   const sb=$('bS').firstChild;sb.style.left=(50+Math.min(0,st)*50)+'%';sb.style.width=Math.abs(st)*50+'%';
-  $('bT').firstChild.style.width=thr*100+'%';$('bB').firstChild.style.width=brk*100+'%';
+  dT.style.height=thr*100+'%';dB.style.height=brk*100+'%';
+  let anyA=false,anyT=false;
+  for(let k=0;k<4;k++){const T=W[k],el=TY[k],s=T.use;
+    el.style.background=s<0.7?'#3fbf5f':s<0.95?'#ffd23f':s<1.1?'#ff8a2a':'#ff3b30';
+    el.style.outlineColor=T.abs>0?'#3aa0ff':T.tcs>0?'#b36bff':'transparent';
+    el.textContent=Math.round(T.wear);anyA=anyA||T.abs>0;anyT=anyT||T.tcs>0}
+  aA.classList.toggle('on',anyA);aT.classList.toggle('on',anyT);aE.classList.toggle('on',escOn>0);
+  updateLine();
   $('zL').firstChild.style.height=pL*100+'%';$('zR').firstChild.style.height=pR*100+'%';
   $('lapt').textContent=lapOn?fmtT(lapT):'cruze a largada';
   $('lapi').textContent='melhor '+fmtT(best)+' · última '+fmtT(lastLap);
   $('src').textContent=(src&&!simulated?'Tilt ':'Arrastar/teclado ')+Math.round(theta)+'° · '+Math.round(fpsA)+' fps';
   const f=[];
   if(ab>0.05)f.push('<span class="a">FREIO ASSISTIDO</span>');
+  if(over)f.push('<span class="u">SOBRESTERÇO</span>');
   if(under)f.push('<span class="u">SUBESTERÇO</span>');
   if(car.off)f.push('<span class="o">FORA DA PISTA</span>');
   if(src&&!fallback&&ready&&upright<0.4)f.push('<span class="h">SEGURE O CELULAR MAIS EM PÉ</span>');
@@ -432,14 +519,14 @@ function step(dt){
 }
 
 /* ---------- draw ---------- */
-const visor=$('visor'),wheelEl=$('wheel');
+const visor=$('visor'),wheelEl=$('wheel'),dT=$('dT'),dB=$('dB'),aA=$('aA'),aT=$('aT'),aE=$('aE'),TY=[0,1,2,3].map(k=>$('t'+k));
 function draw(){
   const st=cfg.stab/100,th=curTheta*RAD;
   cam.position.set(car.x+Math.sin(car.h)*0.25,1.05,car.z+Math.cos(car.h)*0.25);
   let pitch=-0.05,roll=-th*st-(car.lat/9.8)*(cfg.lean/100)*0.09;
   if(running&&!paused){const amp=cfg.shake/100*Math.min(1,car.v/45)*(car.off?3:1);pitch+=(Math.random()-0.5)*0.006*amp;roll+=(Math.random()-0.5)*0.004*amp}
   cam.rotation.set(pitch,car.h,roll);
-  const f=cfg.fov+(cfg.fovDyn?14*Math.min(1,car.v/(cfg.vmax/3.6)):0);
+  const f=cfg.fov+(cfg.fovDyn?14*Math.min(1,car.v/vTop()):0);
   if(Math.abs(cam.fov-f)>0.05){cam.fov=f;cam.updateProjectionMatrix()}
   car3.position.set(car.x,0,car.z);car3.rotation.y=car.h;
   wheels.forEach(w=>{w.rotation.y=-car.wa});
@@ -459,7 +546,7 @@ function applyCfg(){
   const sl=cfg.mode==='deslizar';$('zLt').textContent=sl?'FREIO ↕':'FREIO';$('zRt').textContent=sl?'ACEL ↕':'ACEL';
   visor.hidden=!cfg.visor;
 }
-function fmtV(k,v,u){return(k==='exp'||k==='grip'||k==='dz'?(+v).toFixed(1):Math.round(v))+u}
+function fmtV(k,v,u){return(k==='exp'||k==='mu'||k==='dz'||k==='brakeG'?(+v).toFixed(1):Math.round(v))+u}
 function buildPanel(){
   $('grid').innerHTML=SETS.map(([g,items])=>'<div class="grp"><h3>'+g+'</h3>'+items.map(it=>{
     const[k,l,a,b,stp,u]=it;
@@ -468,7 +555,7 @@ function buildPanel(){
     return '<label class="row"><span>'+l+'</span><output id="o_'+k+'">'+fmtV(k,cfg[k],u)+'</output><input type="range" id="i_'+k+'" data-k="'+k+'" data-u="'+u+'" min="'+a+'" max="'+b+'" step="'+stp+'" value="'+cfg[k]+'"></label>';
   }).join('')+'</div>').join('');
 }
-const LINEKEYS=['grip','brake','vmax','lineShow'];
+const LINEKEYS=['mu','aero','power','brakeG'];
 $('grid').addEventListener('input',e=>{const t=e.target;if(!t.dataset.k)return;cfg[t.dataset.k]=+t.value;$('o_'+t.dataset.k).textContent=fmtV(t.dataset.k,t.value,t.dataset.u);save();applyCfg();if(LINEKEYS.includes(t.dataset.k))refreshLine()});
 $('grid').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const k=t.dataset.k;
   if(t.classList.contains('tog')){cfg[k]=!cfg[k];t.setAttribute('aria-pressed',cfg[k])}
