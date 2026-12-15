@@ -23,7 +23,15 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 <style>
 #view{position:fixed;inset:0}#view canvas{display:block;width:100%;height:100%}
 #visor{position:fixed;left:50%;top:50%;width:220vmax;height:220vmax;margin:-110vmax 0 0 -110vmax;pointer-events:none;background:radial-gradient(ellipse 53vw 47vh at 50% 48%,transparent 84%,rgba(0,0,0,.6) 93%,#040506 100%)}
-#wheel{position:fixed;left:50%;bottom:-25vmin;width:60vmin;height:60vmin;margin-left:-30vmin;pointer-events:none;transform-origin:50% 50%}
+#wheelBox{position:fixed;left:50%;bottom:-13vmin;width:60vmin;height:60vmin;margin-left:-30vmin;pointer-events:none;transform-origin:50% 50%}
+#wheel{position:absolute;inset:0;width:100%;height:100%}
+#hub{position:absolute;left:50%;top:50%;transform:translate(-50%,calc(-50% + 3vmin));display:flex;gap:1.4vmin;align-items:stretch}
+.pd{width:1.8vmin;min-width:7px;border-radius:1vmin;background:rgba(255,255,255,.15);position:relative;overflow:hidden}
+.pd i{position:absolute;left:0;right:0;bottom:0;height:0}
+#dT{background:var(--acc)}#dB{background:var(--brk)}
+.tires{display:grid;grid-template-columns:5.8vmin 2.4vmin 5.8vmin;grid-template-rows:6.6vmin 6.6vmin;gap:1vmin .8vmin}
+.tires b{display:grid;place-items:center;border-radius:1.4vmin;background:#3fbf5f;color:#0b0d10;font-weight:800;font-size:13px}
+.tires em{grid-column:2;grid-row:1/3;background:rgba(255,255,255,.22);border-radius:1.2vmin;margin:.8vmin 0}
 #touch{position:fixed;inset:0;touch-action:none}
 .zone{position:fixed;bottom:0;width:30vw;height:52vh;pointer-events:none;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6vh;font-weight:800;font-size:14px;color:rgba(255,255,255,.8);background:rgba(255,255,255,.035);overflow:hidden}
 #zL{left:0;border-top-right-radius:28px}#zR{right:0;border-top-left-radius:28px}
@@ -33,14 +41,14 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 </style>
 <div id="view"></div>
 <div id="visor"></div>
-<svg id="wheel" viewBox="-100 -100 200 200" aria-hidden="true">
+<div id="wheelBox"><svg id="wheel" viewBox="-100 -100 200 200" aria-hidden="true">
 <circle r="80" fill="none" stroke="#14161a" stroke-width="18"/>
 <circle r="80" fill="none" stroke="#2b3038" stroke-width="3"/>
 <rect x="-5" y="-99" width="10" height="20" rx="2" fill="#ff4d1a"/>
 <path d="M-74 8 L-26 12 L-18 40 L18 40 L26 12 L74 8" fill="none" stroke="#14161a" stroke-width="16" stroke-linejoin="round"/>
-<rect x="-28" y="-8" width="56" height="36" rx="7" fill="#1d2027"/>
-<circle cx="-13" cy="10" r="4.5" fill="#3aa0ff"/><circle cx="13" cy="10" r="4.5" fill="#ff4d1a"/>
+<rect x="-48" y="-22" width="96" height="64" rx="10" fill="#0b0d10" stroke="#2b3038" stroke-width="1.5"/>
 </svg>
+<div id="hub"><div class="pd"><i id="dB"></i></div><div class="tires"><b id="t0">0</b><em></em><b id="t1">0</b><b id="t2">0</b><b id="t3">0</b></div><div class="pd"><i id="dT"></i></div></div></div>
 <div id="touch"></div>
 <div class="zone" id="zL"><i></i><span id="zLt">FREIO</span></div>
 <div class="zone" id="zR"><i></i><span id="zRt">ACEL</span></div>
@@ -52,17 +60,6 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 .bar b{position:absolute;top:0;bottom:0;left:0;width:0;background:#fff}
 #bT b{background:var(--acc)}#bB b{background:var(--brk)}
 #bS::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:rgba(255,255,255,.7)}
-#dash{display:flex;gap:7px;margin-top:8px;padding:7px;border-radius:12px;background:rgba(14,17,22,.62);width:max-content;text-shadow:none}
-.pd{width:10px;border-radius:5px;background:rgba(255,255,255,.15);position:relative;overflow:hidden}
-.pd i{position:absolute;left:0;right:0;bottom:0;height:0}
-#dT{background:var(--acc)}#dB{background:var(--brk)}
-.tires{display:grid;grid-template-columns:32px 16px 32px;grid-template-rows:40px 40px;gap:6px 4px}
-.tires b{display:grid;place-items:center;border-radius:7px;background:#3fbf5f;color:#0b0d10;font-weight:800;font-size:13px;outline:3px solid transparent;outline-offset:1px}
-.tires em{grid-column:2;grid-row:1/3;background:rgba(255,255,255,.25);border-radius:8px;margin:4px 0}
-#aids{display:flex;gap:5px;margin-top:6px;align-items:center}
-#aids span{font-size:13px;font-weight:800;padding:1px 7px;border-radius:9px;background:rgba(14,17,22,.6);color:rgba(255,255,255,.35)}
-#aids span.on{color:#fff;background:#3aa0ff}#aids #aT.on{background:#b36bff}#aids #aE.on{background:#ffb02e;color:#140600}
-#aids .cap{background:none;color:#dfe3e8;font-weight:600}
 #src{font-size:12px;color:#dfe3e8;margin-top:6px}
 #lapb{text-align:center}#lapt{font-weight:800;font-size:26px;line-height:1.1}#lapi{font-size:13px;color:#e4e7eb}
 #btns{display:flex;gap:8px;pointer-events:auto}
@@ -76,12 +73,6 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   <div>
     <div id="spd">0<small>km/h</small></div>
     <div class="bar" id="bS"><b></b></div>
-    <div id="dash">
-      <div class="pd"><i id="dB"></i></div>
-      <div class="tires"><b id="t0">0</b><em></em><b id="t1">0</b><b id="t2">0</b><b id="t3">0</b></div>
-      <div class="pd"><i id="dT"></i></div>
-    </div>
-    <div id="aids"><span id="aA">ABS</span><span id="aT">TC</span><span id="aE">ESC</span><span class="cap">nº = desgaste %</span></div>
     <div id="src">—</div>
   </div>
   <div id="lapb"><div id="lapt">cruze a largada</div><div id="lapi">melhor –:––.– · última –:––.–</div></div>
@@ -99,7 +90,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 .acts .go{background:var(--acc);border-color:var(--acc);color:#140600;font-weight:800}
 .pre{max-width:1240px;margin:0 auto 18px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .pre p{margin:0 6px 0 0;color:var(--mut);font-size:14px}
-#grid{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:10px 28px}
+#grid,#grid2{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:10px 28px}
 .grp h3{margin:10px 0 4px;font-size:13px;font-weight:800;color:var(--acc)}
 .row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .row span{font-size:15px}.row output{font-weight:800;font-variant-numeric:tabular-nums}
@@ -111,6 +102,11 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 .seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px 0}
 .seg button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--pan);font-weight:600;font-size:14px}
 .seg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#140600;font-weight:800}
+#panel details{max-width:1240px;margin:20px auto 0;border-top:1px solid var(--line)}
+#panel summary{min-height:52px;display:flex;align-items:center;font-weight:800;font-size:19px;cursor:pointer}
+.lv p{margin:10px 0 0;font-size:15px}
+.seg.s5{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.seg.s5 button{font-size:13px;padding:0 2px}
 .hint{font-size:13px;color:var(--mut);margin:2px 0 6px}
 #laps{max-width:1240px;margin:22px auto 0}
 #laps h3{font-size:13px;font-weight:800;color:var(--acc);margin:0 0 6px}
@@ -128,8 +124,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
       <button id="pDef">Padrão</button>
     </div>
   </header>
-  <div class="pre"><p>Presets para comparar:</p><button data-p="arcade">Arcade</button><button data-p="equil">Equilibrado</button><button data-p="cru">Sem ajuda</button></div>
   <div id="grid"></div>
+  <details id="adv"><summary>Avançado</summary><div id="grid2"></div></details>
   <div id="laps"><h3>Voltas e com que ajuste foram feitas</h3><ol id="lapl"><li><b>—</b><span>Nenhuma volta completa ainda.</span></li></ol></div>
 </section>
 
@@ -168,26 +164,28 @@ const wrapD=d=>wrapA(d*RAD)*DEG;
 const fmtT=t=>{if(t==null)return '–:––.–';const m=Math.floor(t/60);let s=(t-m*60).toFixed(1);if(s.length<4)s='0'+s;return m+':'+s};
 
 /* ---------- config ---------- */
-const DEF={stab:100,lean:30,shake:30,fov:55,fovDyn:true,visor:true,maxA:30,dz:1.5,exp:1.5,smooth:25,redu:40,inv:false,mode:'botoes',pRange:18,invP:false,power:380,aero:100,mu:1.6,bal:50,drop:20,brakeG:3.5,bias:58,abs:true,tcs:true,esc:false,line:15,abrake:40,lineShow:'off'};
-const PRE={
- arcade:{maxA:25,dz:2,exp:1.3,smooth:35,redu:55,line:50,abrake:80,abs:true,tcs:true,esc:true,mode:'auto'},
- equil:{maxA:30,dz:1.5,exp:1.5,smooth:25,redu:40,line:15,abrake:40,abs:true,tcs:true,esc:false,mode:'botoes'},
- cru:{maxA:35,dz:0.5,exp:1,smooth:10,redu:0,line:0,abrake:0,abs:false,tcs:false,esc:false,mode:'botoes'}
-};
-const PNAME={arcade:'Arcade',equil:'Equilibrado',cru:'Sem ajuda'};
-const KEY='tiltRacer.v1';
+const DEF={stab:100,lean:30,shake:30,fov:55,fovDyn:true,visor:true,maxA:30,dz:1.5,exp:1.5,smooth:25,redu:40,inv:false,mode:'smart',manual:'botoes',pRange:18,invP:false,power:750,aero:100,mu:1.7,bal:50,drop:15,brakeG:5.5,bias:56,absL:'media',tcsL:'media',escL:'media',absC:50,tcsC:50,escC:50,line:15,lineShow:'off'};
+const KEY='tiltRacer.v2';
 let cfg=Object.assign({},DEF);
 try{Object.assign(cfg,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(cfg))}catch(e){}};
 
-const SETS=[
- ['Câmera',[['stab','Estabilização do horizonte',0,100,5,'%'],['lean','Cabeça inclina com a força G',0,100,5,'%'],['shake','Tremor da câmera',0,100,5,'%'],['fov','Campo de visão vertical',35,85,1,'°'],['fovDyn','FOV abre com a velocidade','b'],['visor','Viseira do capacete','b']]],
- ['Volante',[['maxA','Giro do celular para esterço total',10,60,1,'°'],['dz','Zona morta',0,8,0.5,'°'],['exp','Curva de resposta (1 = linear)',1,3,0.1,''],['smooth','Suavização',0,90,5,'%'],['redu','Menos esterço em alta velocidade',0,100,5,'%'],['inv','Inverter volante','b']]],
- ['Pedais',[['mode','Modo','s',[['botoes','Botões'],['deslizar','Deslizar'],['auto','Acelera sozinho'],['pitch','Inclinar']]],['pRange','Inclinação para pedal total',8,35,1,'°'],['invP','Inverter inclinação','b']]],
- ['Carro',[['power','Potência',150,600,10,' kW'],['aero','Downforce (e arrasto junto)',0,200,10,'%'],['mu','Aderência do pneu',1,2.2,0.1,' μ'],['bal','Aderência dianteira × traseira (50 = neutro)',30,70,1,''],['drop','Perda de aderência depois do limite',5,50,1,'%'],['brakeG','Força máxima de freio',1.5,5,0.1,' g'],['bias','Freio na dianteira',45,75,1,'%']]],
- ['Assistências',[['abs','ABS (roda não trava)','b'],['tcs','Controle de tração (roda não patina)','b'],['esc','Controle de estabilidade (não roda)','b'],['line','Ajuda para seguir o traçado ideal',0,100,5,'%'],['abrake','Freio automático antes da curva',0,100,5,'%'],['lineShow','Linha do traçado na pista','s',[['off','Desligada'],['brake','Só frenagens'],['full','Completa']]]]]
+/* assist levels: F1 real = none (as in real F1, where ABS and traction control are banned) */
+const LVK={off:0,leve:0.35,media:0.65,completa:1};
+const lvlK=a=>{const l=cfg[a+'L'];return l==='custom'?cfg[a+'C']/100:(LVK[l]||0)};
+const LVL=[['off','F1 real'],['leve','Leve'],['media','Média'],['completa','Completa'],['custom','Pers.']];
+const ESS=[
+ ['Pedais',[['mode','Modo','s',[['autoall','Automáticos'],['smart','Freio inteligente'],['manual','Manual']]]]],
+ ['Assistências',[['all','Todas de uma vez','l'],['abs','ABS: a roda não trava na frenagem','l'],['tcs','Controle de tração: a roda não patina','l'],['esc','Controle de estabilidade: o carro não roda','l'],['line','Ajuda para seguir o traçado ideal',0,100,5,'%'],['lineShow','Linha do traçado na pista','s',[['off','Desligada'],['brake','Só frenagens'],['full','Completa']]]]],
+ ['Câmera e volante',[['stab','Estabilização do horizonte',0,100,5,'%'],['maxA','Giro do celular para esterço total',10,60,1,'°']]]
 ];
-const MODEHINT={botoes:'Polegar esquerdo freia, direito acelera. Tudo ou nada.',deslizar:'Altura do polegar na zona dosa o pedal: mais alto, mais forte.',auto:'Acelera sozinho; tocar na tela freia.',pitch:'Inclinar o topo do celular para longe acelera; para perto freia.'};
+const ADV=[
+ ['Câmera',[['lean','Cabeça inclina com a força G',0,100,5,'%'],['shake','Tremor da câmera',0,100,5,'%'],['fov','Campo de visão vertical',35,85,1,'°'],['fovDyn','FOV abre com a velocidade','b'],['visor','Viseira do capacete','b']]],
+ ['Volante',[['dz','Zona morta',0,8,0.5,'°'],['exp','Curva de resposta (1 = linear)',1,3,0.1,''],['smooth','Suavização',0,90,5,'%'],['redu','Menos esterço em alta velocidade',0,100,5,'%'],['inv','Inverter volante','b']]],
+ ['Pedais manuais',[['manual','Tipo','s',[['botoes','Botões'],['deslizar','Deslizar'],['pitch','Inclinar']]],['pRange','Inclinação para pedal total',8,35,1,'°'],['invP','Inverter inclinação','b']]],
+ ['Carro (F1)',[['power','Potência',300,1000,10,' kW'],['aero','Downforce (e arrasto junto)',0,200,10,'%'],['mu','Aderência do pneu',1,2.2,0.1,' μ'],['bal','Aderência dianteira × traseira (50 = neutro)',30,70,1,''],['drop','Perda de aderência depois do limite',5,50,1,'%'],['brakeG','Força máxima de freio',2,6,0.1,' g'],['bias','Freio na dianteira',45,75,1,'%']]]
+];
+const MODEHINT={autoall:'Você só controla o volante. O carro acelera e freia sozinho na medida certa.',smart:'O carro acelera sozinho sem passar da velocidade da curva. Tocando no freio (lado esquerdo ou qualquer ponto da tela), ele freia na medida certa.',manual:'Você controla acelerador e freio. O tipo de pedal fica em Avançado → Pedais manuais.'};
 
 /* ---------- track ---------- */
 const RAW=[[0,0],[200,-10],[300,20],[340,100],[300,180],[220,190],[170,140],[110,150],[70,230],[-30,250],[-120,210],[-150,120],[-100,60],[-160,0],[-120,-60],[-50,-40]];
@@ -203,14 +201,14 @@ for(let i=0;i<N;i++){let s=0;for(let j=-6;j<=6;j++)s+=kk[(i+j+N)%N];RR[i]=1/Math
 const tanH=i=>Math.atan2(-tx[i],-tz[i]);
 
 /* ---------- vehicle model: 4 tyres, load transfer, aero ---------- */
-const VM={m:760,a:1.45,b:1.6,tw:1.6,h:0.3,Rw:0.33,Iw:1.2,rho:1.225,aeroF:0.45,alphaP:0.14,kapP:0.1,maxSteer:20*RAD,Tmax:2600};
+const VM={m:798,a:1.98,b:1.62,tw:1.6,h:0.28,Rw:0.33,Iw:1.2,rho:1.225,aeroF:0.42,alphaP:0.14,kapP:0.1,maxSteer:18*RAD,Tmax:4000};
 VM.L=VM.a+VM.b;VM.Iz=VM.m*VM.a*VM.b*0.8;
 const WP=[[VM.a,-VM.tw/2],[VM.a,VM.tw/2],[-VM.b,-VM.tw/2],[-VM.b,VM.tw/2]]; // FL FR RL RR as (forward, right)
 const W=[0,1,2,3].map(()=>({w:0,use:0,abs:0,tcs:0,wear:0,alpha:0}));
 const offW=[false,false,false,false];
 let VX=0,VZ=0,YR=0,AX=0,AY=0,escBrake=-1,escT=0,escOn=0;
-const aeroK=()=>0.5*VM.rho*3.2*cfg.aero/100;
-const dragK=()=>0.5*VM.rho*(0.55+0.45*cfg.aero/100);
+const aeroK=()=>0.5*VM.rho*4.5*cfg.aero/100;
+const dragK=()=>0.5*VM.rho*(0.9+0.4*cfg.aero/100);
 const vTop=()=>Math.cbrt(cfg.power*1000/dragK());
 const mfC=()=>2-2*Math.asin(1-cfg.drop/100)/Math.PI;
 const mf=(s,C)=>Math.sin(C*Math.atan(Math.tan(Math.PI/(2*C))*s));
@@ -225,7 +223,7 @@ function sub(dt,dl,thr,brk){
   const wr=(W[2].w+W[3].w)/2;
   const Td=thr*Math.min(VM.Tmax,cfg.power*1000/Math.max(Math.abs(wr),8));
   const Fb=brk*cfg.brakeG*m*g,balF=1+(cfg.bal-50)/100,balR=1-(cfg.bal-50)/100;
-  let Ff=0,Fs=0,M=0;
+  let Ff=0,Fs=0,M=0;const kA=lvlK('abs'),kT=lvlK('tcs');
   for(let i=0;i<4;i++){
     const P=WP[i],T=W[i],Fz=Math.max(0,fz[i]);
     const d=i<2?dl:0,cd=Math.cos(d),sd=Math.sin(d);
@@ -236,12 +234,12 @@ function sub(dt,dl,thr,brk){
     const sk=kap/VM.kapP,sa=alpha/VM.alphaP,s=Math.hypot(sk,sa),Fmax=mu*Fz;
     const F=s>1e-6?Fmax*mf(s,C):0,Fx=s>1e-6?F*sk/s:0,Fy=s>1e-6?-F*sa/s:0;
     T.use=s;T.alpha=alpha;
-    T.wear=Math.min(100,T.wear+Math.abs(F)*Math.hypot(kap*den,vl2)*dt*4e-6);
+    T.wear=Math.min(100,T.wear+Math.abs(F)*Math.hypot(kap*den,vl2)*dt*1.6e-6);
     let Tw=i>=2?Td/2:0;
-    if(cfg.tcs&&i>=2&&Tw>0&&sk>0.3&&s>1.0){T.tcs=0.25;Tw*=Math.max(0,1-(s-1.0)*4)}
+    if(kT>0&&i>=2&&Tw>0&&sk>0.3&&s>1.3-0.3*kT){T.tcs=0.25;Tw*=Math.max(0,1-(s-1.3+0.3*kT)*4*kT)}
     let Tb=Fb*(i<2?cfg.bias/100:1-cfg.bias/100)/2*VM.Rw;
     if(escBrake===i)Tb+=escT*VM.Rw;
-    if(cfg.abs&&Tb>0&&sk<-0.3&&s>1.0){T.abs=0.25;Tb*=Math.max(0.15,1-(s-1.0)*4)}
+    if(kA>0&&Tb>0&&sk<-0.3&&s>1.3-0.3*kA){T.abs=0.25;Tb*=Math.max(0.15,1-(s-1.3+0.3*kA)*4*kA)}
     const kx=Fmax*B*C/VM.kapP;
     let w=T.w+dt*(Tw-Fx*VM.Rw)/(VM.Iw+dt*VM.Rw*VM.Rw*kx/den);
     const dB=Tb/VM.Iw*dt;w=Math.abs(w)<=dB?0:w-Math.sign(w)*dB;
@@ -395,10 +393,10 @@ const pitchRaw=()=>Math.atan2(uz,Math.hypot(ux,uy))*DEG;
 function calibrate(){if(!src)return;calib={t:0,sx:0,sy:0,sp:0,n:0};ready=false;toast('Calibrando… segure reto')}
 
 /* ---------- input ---------- */
-const zonesVis=()=>{if(cfg.mode==='pitch'&&!fallback)return[false,false];if(cfg.mode==='auto')return[true,false];return[true,true]};
+const zonesVis=()=>{if(cfg.mode==='autoall')return[false,false];if(cfg.mode==='smart')return[true,false];if(cfg.manual==='pitch'&&!fallback)return[false,false];return[true,true]};
 function roleAt(x,y){const[L,Rz]=zonesVis(),inY=y>innerHeight*0.48;
   if(L&&inY&&x<innerWidth*0.3)return'L';if(Rz&&inY&&x>innerWidth*0.7)return'R';
-  if(fallback)return'S';if(cfg.mode==='auto')return'L';return'-'}
+  if(fallback)return'S';if(cfg.mode==='smart')return'L';return'-'}
 const T=$('touch');
 T.addEventListener('pointerdown',e=>{e.preventDefault();ptr.set(e.pointerId,{r:roleAt(e.clientX,e.clientY),x0:e.clientX,x:e.clientX,y:e.clientY});try{T.setPointerCapture(e.pointerId)}catch(_){}});
 T.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(p){p.x=e.clientX;p.y=e.clientY}});
@@ -422,8 +420,8 @@ function step(dt){
   // pointers
   let pL=0,pR=0,sp=null;
   for(const p of ptr.values()){
-    if(p.r==='L')pL=Math.max(pL,cfg.mode==='deslizar'?slideVal(p.y):1);
-    else if(p.r==='R')pR=Math.max(pR,cfg.mode==='deslizar'?slideVal(p.y):1);
+    if(p.r==='L')pL=Math.max(pL,(cfg.mode==='manual'&&cfg.manual==='deslizar')?slideVal(p.y):1);
+    else if(p.r==='R')pR=Math.max(pR,(cfg.mode==='manual'&&cfg.manual==='deslizar')?slideVal(p.y):1);
     else if(p.r==='S')sp=p;
   }
   const kt=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0);
@@ -446,27 +444,35 @@ function step(dt){
     const want=clamp(-err/VM.maxSteer*1.5,-1,1);st+=(want-st)*cfg.line/100*0.75}
   st=clamp(st,-1,1);
 
-  // pedals
+  // pedals: automatic, smart brake, or manual
   let thr=0,brk=0;
-  const mode=(cfg.mode==='pitch'&&fallback)?'botoes':cfg.mode;
-  if(mode==='botoes'||mode==='deslizar'){thr=pR;brk=pL}
-  else if(mode==='auto'){brk=pL;thr=brk>0?0:1}
-  else if(mode==='pitch'&&ready){let p=clamp(sensPitch/cfg.pRange,-1,1);p=Math.abs(p)<0.1?0:(p-Math.sign(p)*0.1)/0.9;thr=Math.max(0,p);brk=Math.max(0,-p)}
-  if(keys.arrowup||keys.w)thr=1;if(keys.arrowdown||keys.s||keys[' '])brk=1;
-
-  // brake assist
-  let ab=0;
-  if(cfg.abrake>0&&car.v>5){let tgt=1e9;for(let k=0;k<=6;k++)tgt=Math.min(tgt,vt[(car.idx+k)%N]);
-    if(car.v>tgt+0.5)ab=Math.min(1,(car.v-tgt)/5)*cfg.abrake/100}
-  brk=Math.max(brk,ab);thr*=1-ab;
+  const cv=car.v,dec=brakeDec(cv)*0.85;
+  let tgt=1e9;for(let k=0;k<=6;k++)tgt=Math.min(tgt,vt[(car.idx+k)%N]);
+  /* need = share of the available braking that the curves ahead ask for at this speed */
+  let need=0;{let dist=0;const n=Math.ceil((cv*cv/(2*dec)+30)/DS);
+    for(let k=1;k<=n;k++){const j=(car.idx+k)%N;dist+=lds[(j-1+N)%N];const vk=vt[j];if(cv>vk){const r=(cv*cv-vk*vk)/(2*dist*dec);if(r>need)need=r}}}
+  if(cv>tgt)need=Math.max(need,0.6+(cv-tgt)/4);
+  const rearUse=Math.max(W[2].use,W[3].use);
+  const autoThr=()=>{if(need>0.85)return 0;let a=clamp((tgt*0.98-cv)*0.6,0,1);a*=clamp((1.05-rearUse)/0.2,0.15,1);return a};
+  const gripBrk=Math.min(1,cfg.mu*(9.81+aeroK()/VM.m*cv*cv)/(cfg.brakeG*9.81));
+  const smartBrk=()=>clamp(need,0.25,1)*gripBrk;
+  const kDown=keys.arrowdown||keys.s||keys[' '],kUp=keys.arrowup||keys.w;
+  if(cfg.mode==='autoall'){thr=autoThr();if(need>0.85)brk=clamp(need,0.2,1)*gripBrk}
+  else if(cfg.mode==='smart'){if(pL>0||kDown){brk=smartBrk();thr=0}else thr=autoThr()}
+  else{
+    const m=(cfg.manual==='pitch'&&fallback)?'botoes':cfg.manual;
+    if(m==='botoes'||m==='deslizar'){thr=pR;brk=pL}
+    else if(m==='pitch'&&ready){let p=clamp(sensPitch/cfg.pRange,-1,1);p=Math.abs(p)<0.1?0:(p-Math.sign(p)*0.1)/0.9;thr=Math.max(0,p);brk=Math.max(0,-p)}
+    if(kUp)thr=1;if(kDown)brk=1;
+  }
 
   // physics: each wheel on or off the asphalt, stability control, then sub-steps of the tyre model
   const dl=st*VM.maxSteer;car.wa=dl;
   {const ci=car.idx,s=Math.sin(car.h),c=Math.cos(car.h);
     for(let k=0;k<4;k++){const P=WP[k],qx=car.x-s*P[0]+c*P[1],qz=car.z-c*P[0]-s*P[1];offW[k]=Math.abs((qx-px[ci])*rx[ci]+(qz-pz[ci])*rz[ci])>HW+1}}
-  escBrake=-1;escT=0;
-  if(cfg.esc&&car.v>6){const lim=cfg.mu*9.81/car.v,des=clamp(car.v*Math.tan(dl)/VM.L,-lim,lim),e=YR-des;
-    if(Math.abs(e)>0.12){const ov=Math.abs(YR)>Math.abs(des)||YR*des<0;escBrake=ov?(YR>0?0:1):(YR>0?3:2);escT=Math.min(1,(Math.abs(e)-0.12)*4)*1800;thr*=0.5;escOn=0.3}}
+  escBrake=-1;escT=0;const kE=lvlK('esc');
+  if(kE>0&&car.v>6){const lim=cfg.mu*9.81/car.v,des=clamp(car.v*Math.tan(dl)/VM.L,-lim,lim),e=YR-des,th=0.3-0.2*kE;
+    if(Math.abs(e)>th){const ov=Math.abs(YR)>Math.abs(des)||YR*des<0;escBrake=ov?(YR>0?0:1):(YR>0?3:2);escT=Math.min(1,(Math.abs(e)-th)*4)*2500*kE;thr*=1-0.5*kE;escOn=0.3}}
   escOn=Math.max(0,escOn-dt);
   const nS=Math.ceil(dt/0.004);for(let q=0;q<nS;q++)sub(dt/nS,dl,thr,brk);
   car.v=Math.max(0,-VX*Math.sin(car.h)-VZ*Math.cos(car.h));car.lat=AY;
@@ -491,26 +497,22 @@ function step(dt){
   if(i>N*0.45&&i<N*0.55)half=true;
   if(prev>N*0.85&&i<N*0.15){
     if(lapOn&&half){lastLap=lapT;if(best==null||lapT<best)best=lapT;
-      laps.unshift({t:lapT,m:cfg.mode,stab:cfg.stab,line:cfg.line,ab:cfg.abrake,maxA:cfg.maxA,src:simulated?'arrastar/teclado':'tilt'});if(laps.length>12)laps.pop();renderLaps()}
+      laps.unshift({t:lapT,m:cfg.mode,abs:cfg.absL,tcs:cfg.tcsL,esc:cfg.escL,line:cfg.line,src:simulated?'arrastar/teclado':'tilt'});if(laps.length>12)laps.pop();renderLaps()}
     lapOn=true;half=false;lapT=0}
 
   // hud
   $('spd').firstChild.nodeValue=Math.round(Math.hypot(VX,VZ)*3.6);
   const sb=$('bS').firstChild;sb.style.left=(50+Math.min(0,st)*50)+'%';sb.style.width=Math.abs(st)*50+'%';
   dT.style.height=thr*100+'%';dB.style.height=brk*100+'%';
-  let anyA=false,anyT=false;
-  for(let k=0;k<4;k++){const T=W[k],el=TY[k],s=T.use;
-    el.style.background=s<0.7?'#3fbf5f':s<0.95?'#ffd23f':s<1.1?'#ff8a2a':'#ff3b30';
-    el.style.outlineColor=T.abs>0?'#3aa0ff':T.tcs>0?'#b36bff':'transparent';
-    el.textContent=Math.round(T.wear);anyA=anyA||T.abs>0;anyT=anyT||T.tcs>0}
-  aA.classList.toggle('on',anyA);aT.classList.toggle('on',anyT);aE.classList.toggle('on',escOn>0);
+  for(let k=0;k<4;k++){const T=W[k],el=TY[k],u=T.use;
+    el.style.background=u<0.7?'#3fbf5f':u<0.95?'#ffd23f':u<1.1?'#ff8a2a':'#ff3b30';
+    el.textContent=Math.round(T.wear)}
   updateLine();
   $('zL').firstChild.style.height=pL*100+'%';$('zR').firstChild.style.height=pR*100+'%';
   $('lapt').textContent=lapOn?fmtT(lapT):'cruze a largada';
   $('lapi').textContent='melhor '+fmtT(best)+' · última '+fmtT(lastLap);
   $('src').textContent=(src&&!simulated?'Tilt ':'Arrastar/teclado ')+Math.round(theta)+'° · '+Math.round(fpsA)+' fps';
   const f=[];
-  if(ab>0.05)f.push('<span class="a">FREIO ASSISTIDO</span>');
   if(over)f.push('<span class="u">SOBRESTERÇO</span>');
   if(under)f.push('<span class="u">SUBESTERÇO</span>');
   if(car.off)f.push('<span class="o">FORA DA PISTA</span>');
@@ -519,7 +521,7 @@ function step(dt){
 }
 
 /* ---------- draw ---------- */
-const visor=$('visor'),wheelEl=$('wheel'),dT=$('dT'),dB=$('dB'),aA=$('aA'),aT=$('aT'),aE=$('aE'),TY=[0,1,2,3].map(k=>$('t'+k));
+const visor=$('visor'),wheelEl=$('wheelBox'),dT=$('dT'),dB=$('dB'),TY=[0,1,2,3].map(k=>$('t'+k));
 function draw(){
   const st=cfg.stab/100,th=curTheta*RAD;
   cam.position.set(car.x+Math.sin(car.h)*0.25,1.05,car.z+Math.cos(car.h)*0.25);
@@ -543,28 +545,35 @@ let toastT=0;
 function toast(m,ms){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},ms||2600)}
 function applyCfg(){
   const[L,Rz]=zonesVis();$('zL').hidden=!L;$('zR').hidden=!Rz;
-  const sl=cfg.mode==='deslizar';$('zLt').textContent=sl?'FREIO ↕':'FREIO';$('zRt').textContent=sl?'ACEL ↕':'ACEL';
+  const sl=cfg.mode==='manual'&&cfg.manual==='deslizar';$('zLt').textContent=sl?'FREIO ↕':'FREIO';$('zRt').textContent=sl?'ACEL ↕':'ACEL';
   visor.hidden=!cfg.visor;
 }
 function fmtV(k,v,u){return(k==='exp'||k==='mu'||k==='dz'||k==='brakeG'?(+v).toFixed(1):Math.round(v))+u}
-function buildPanel(){
-  $('grid').innerHTML=SETS.map(([g,items])=>'<div class="grp"><h3>'+g+'</h3>'+items.map(it=>{
+function rangeRow(k,l,a,b,stp,u){return '<label class="row"><span>'+l+'</span><output id="o_'+k+'">'+fmtV(k,cfg[k],u)+'</output><input type="range" id="i_'+k+'" data-k="'+k+'" data-u="'+u+'" min="'+a+'" max="'+b+'" step="'+stp+'" value="'+cfg[k]+'"></label>'}
+function lvlRow(k,l){
+  const all=k==='all',cur=all?(['tcsL','escL'].every(a=>cfg[a]===cfg.absL)?cfg.absL:''):cfg[k+'L'];
+  let h='<div class="lv"><p>'+l+'</p><div class="seg s5" role="group" aria-label="'+l+'">'+LVL.filter(o=>!(all&&o[0]==='custom')).map(o=>'<button data-l="'+k+'" data-v="'+o[0]+'" aria-pressed="'+(cur===o[0])+'">'+o[1]+'</button>').join('')+'</div>';
+  if(!all&&cfg[k+'L']==='custom')h+=rangeRow(k+'C','Intensidade',0,100,5,'%');
+  return h+'</div>'}
+function groups(G){return G.map(([g,items])=>'<div class="grp"><h3>'+g+'</h3>'+items.map(it=>{
     const[k,l,a,b,stp,u]=it;
+    if(a==='l')return lvlRow(k,l);
     if(a==='b')return '<button class="tog" data-k="'+k+'" aria-pressed="'+!!cfg[k]+'">'+l+'<i></i></button>';
     if(a==='s')return '<div class="seg" role="group" aria-label="'+l+'">'+b.map(o=>'<button data-k="'+k+'" data-v="'+o[0]+'" aria-pressed="'+(cfg[k]===o[0])+'">'+o[1]+'</button>').join('')+'</div>'+(k==='mode'?'<p class="hint" id="mh">'+MODEHINT[cfg.mode]+'</p>':'');
-    return '<label class="row"><span>'+l+'</span><output id="o_'+k+'">'+fmtV(k,cfg[k],u)+'</output><input type="range" id="i_'+k+'" data-k="'+k+'" data-u="'+u+'" min="'+a+'" max="'+b+'" step="'+stp+'" value="'+cfg[k]+'"></label>';
-  }).join('')+'</div>').join('');
-}
+    return rangeRow(k,l,a,b,stp,u);
+  }).join('')+(g==='Assistências'?'<p class="hint">F1 real = sem ajuda, como na Fórmula 1 de verdade, onde ABS e controle de tração são proibidos.</p>':'')+'</div>').join('')}
+function buildPanel(){$('grid').innerHTML=groups(ESS);$('grid2').innerHTML=groups(ADV)}
 const LINEKEYS=['mu','aero','power','brakeG'];
-$('grid').addEventListener('input',e=>{const t=e.target;if(!t.dataset.k)return;cfg[t.dataset.k]=+t.value;$('o_'+t.dataset.k).textContent=fmtV(t.dataset.k,t.value,t.dataset.u);save();applyCfg();if(LINEKEYS.includes(t.dataset.k))refreshLine()});
-$('grid').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const k=t.dataset.k;
+$('panel').addEventListener('input',e=>{const t=e.target;if(!t.dataset.k)return;cfg[t.dataset.k]=+t.value;$('o_'+t.dataset.k).textContent=fmtV(t.dataset.k,t.value,t.dataset.u);save();applyCfg();if(LINEKEYS.includes(t.dataset.k))refreshLine()});
+$('panel').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.l){const k=t.dataset.l,v=t.dataset.v;if(k==='all'){cfg.absL=cfg.tcsL=cfg.escL=v}else cfg[k+'L']=v;save();buildPanel();return}
+  const k=t.dataset.k;if(!k)return;
   if(t.classList.contains('tog')){cfg[k]=!cfg[k];t.setAttribute('aria-pressed',cfg[k])}
   else if(t.dataset.v){cfg[k]=t.dataset.v;t.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===t));if(k==='mode')$('mh').textContent=MODEHINT[cfg.mode]}
   save();applyCfg();if(LINEKEYS.includes(k))refreshLine()});
-document.querySelector('.pre').addEventListener('click',e=>{const p=e.target.dataset.p;if(!p)return;Object.assign(cfg,PRE[p]);save();buildPanel();applyCfg();refreshLine();toast('Preset '+PNAME[p],1400)});
 function renderLaps(){
-  const MN={botoes:'botões',deslizar:'deslizar',auto:'acelera sozinho',pitch:'inclinar'};
-  $('lapl').innerHTML=laps.length?laps.map(l=>'<li><b>'+fmtT(l.t)+'</b><span>'+l.src+' · '+MN[l.m]+' · horizonte '+l.stab+'% · giro '+l.maxA+'° · traçado '+l.line+'% · freio auto '+l.ab+'%</span></li>').join(''):'<li><b>—</b><span>Nenhuma volta completa ainda.</span></li>';
+  const MN={autoall:'pedais automáticos',smart:'freio inteligente',manual:'pedais manuais'},LN={off:'F1 real',leve:'leve',media:'média',completa:'completa',custom:'pers.'};
+  $('lapl').innerHTML=laps.length?laps.map(l=>'<li><b>'+fmtT(l.t)+'</b><span>'+l.src+' · '+MN[l.m]+' · ABS '+LN[l.abs]+' · TC '+LN[l.tcs]+' · ESC '+LN[l.esc]+' · ajuda de traçado '+l.line+'%</span></li>').join(''):'<li><b>—</b><span>Nenhuma volta completa ainda.</span></li>';
 }
 function togglePanel(force){const open=force!=null?force:$('panel').hidden;$('panel').hidden=!open;paused=open||!$('warn').hidden;if(open){buildPanel();ptr.clear()}}
 $('bSet').onclick=()=>togglePanel(true);
